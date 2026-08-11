@@ -1,0 +1,1085 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>InPage سے یونیکوڈ / ورڈ کنورٹر (NotebookLM آپٹمائزڈ)</title>
+<style>
+  :root{
+    --paper:#eee7d8;
+    --ink:#2b2420;
+    --rule:#b8a888;
+    --accent:#7a3b2e;
+    --accent2:#3d5a4a;
+    --panel:#f7f2e6;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Segoe UI",Tahoma,sans-serif;
+    min-height:100vh;
+    padding:32px 16px 60px;
+  }
+  .wrap{max-width:900px;margin:0 auto;}
+  header{
+    text-align:center;
+    border-bottom:3px double var(--rule);
+    padding-bottom:18px;
+    margin-bottom:28px;
+  }
+  header h1{
+    font-size:2.1rem;
+    margin:0 0 6px;
+    color:var(--accent);
+  }
+  header p{
+    margin:0;
+    font-size:1rem;
+    color:#5c5148;
+  }
+  .dropzone{
+    border:2px dashed var(--rule);
+    background:var(--panel);
+    border-radius:6px;
+    padding:36px 20px;
+    text-align:center;
+    cursor:pointer;
+    transition:border-color .2s, background .2s;
+  }
+  .dropzone.drag{
+    border-color:var(--accent);
+    background:#fff8ea;
+  }
+  .dropzone .big{
+    font-size:1.3rem;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  .dropzone .small{
+    font-size:0.85rem;
+    color:#7a6f62;
+  }
+  input[type=file]{display:none;}
+  .status{
+    font-size:0.9rem;
+    margin-top:14px;
+    text-align:center;
+    min-height:20px;
+    color:var(--accent2);
+  }
+  .status.err{color:#a33;}
+  .options{
+    display:flex;
+    gap:16px;
+    flex-wrap:wrap;
+    font-size:0.85rem;
+    margin-top:14px;
+    color:#5c5148;
+    justify-content:center;
+  }
+  .options label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+
+  .panel{
+    margin-top:26px;
+    background:var(--panel);
+    border:1px solid var(--rule);
+    border-radius:6px;
+    padding:18px;
+    display:none;
+  }
+  .panel.show{display:block;}
+  .panel h2{
+    font-size:1.2rem;
+    margin:0 0 12px;
+    color:var(--accent2);
+    border-bottom:1px solid var(--rule);
+    padding-bottom:8px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+  }
+  .bulk-actions{
+    display:flex;
+    gap:10px;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .filelist{
+    max-height:420px;
+    overflow-y:auto;
+    border:1px solid var(--rule);
+    border-radius:4px;
+    background:#fffdf7;
+  }
+  .file-row{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:10px 12px;
+    border-bottom:1px solid #e6ddc9;
+    font-size:0.85rem;
+  }
+  .file-row:last-child{border-bottom:none;}
+  .file-row .fname{
+    flex:1;
+    direction:ltr;
+    text-align:left;
+    color:#3d3830;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .file-row .fstatus{
+    min-width:110px;
+    text-align:center;
+  }
+  .file-row .fstatus.ok{color:var(--accent2);}
+  .file-row .fstatus.bad{color:#a33;}
+  .file-row .fstatus.warn{color:#a67c00;}
+  .file-row .fstatus.pending{color:#9c8f7e;}
+  .file-row button{
+    font-size:0.78rem;
+    padding:5px 10px;
+  }
+  .preview-toggle{
+    background:transparent;
+    border:1px solid var(--rule);
+    color:#5c5148;
+  }
+  .preview-box{
+    display:none;
+    padding:10px 14px 14px;
+    background:#fffefb;
+    border-bottom:1px solid #e6ddc9;
+  }
+  .preview-box.show{display:block;}
+  .preview-box textarea{
+    width:100%;
+    min-height:140px;
+    font-size:1rem;
+    line-height:1.5;
+    direction:rtl;
+    border:1px solid var(--rule);
+    border-radius:4px;
+    padding:10px;
+  }
+  button{
+    font-size:0.92rem;
+    padding:10px 18px;
+    border-radius:4px;
+    border:1px solid var(--accent);
+    background:var(--accent);
+    color:#fdf6ea;
+    cursor:pointer;
+  }
+  button.secondary{
+    background:transparent;
+    color:var(--accent2);
+    border-color:var(--accent2);
+  }
+  button:disabled{opacity:0.5;cursor:not-allowed;}
+  button:hover:not(:disabled){filter:brightness(1.08);}
+  .note{
+    font-size:0.8rem;
+    color:#8a7f70;
+    margin-top:18px;
+    text-align:center;
+    line-height:1.6;
+  }
+  .counter{
+    font-size:0.82rem;
+    color:#5c5148;
+    font-weight:normal;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>InPage سے یونیکوڈ / ورڈ کنورٹر</h1>
+    <p>NotebookLM کے لیے آپٹمائزڈ — تمام ڈیزائن اور لائنیں ختم کر کے الٹرا لائٹ فائلز بنائیں</p>
+  </header>
+
+  <div class="dropzone" id="dropzone">
+    <div class="big">فائلیں یہاں ڈراپ کریں یا کلک کریں</div>
+    <div class="small">ایک ساتھ کئی .inp فائلیں منتخب کی جا سکتی ہیں</div>
+    <input type="file" id="fileInput" accept=".inp" multiple>
+  </div>
+  <div class="bulk-actions" style="margin-top:12px;justify-content:center;">
+    <button class="secondary" id="folderBtn">پوری فولڈر منتخب کریں (تمام ذیلی فولڈرز سمیت)</button>
+    <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none;">
+    <button class="secondary" id="desktopFolderBtn" style="display:none;">فولڈر منتخب کریں (بار بار — Cancel تک)</button>
+  </div>
+  <div class="status" id="folderNote" style="min-height:0;font-size:0.78rem;color:#8a7f70;"></div>
+  
+  <div class="options">
+    <label><input type="checkbox" id="optUrdu" checked> اردو حروف (بصورتِ دیگر عربی)</label>
+    <label><input type="checkbox" id="optBari" checked> بڑی یے کی تصحیح</label>
+    <label><input type="checkbox" id="optDigits" checked> ہندسے درست سمت میں</label>
+  </div>
+  <div class="options">
+    <label>مرج فائل میں فی حصہ زیادہ سے زیادہ حروف (NotebookLM کے لیے):
+      <input type="number" id="charLimit" value="490000" min="1000" step="1000" style="width:100px;margin-inline-start:6px;">
+    </label>
+  </div>
+  <div class="status" id="status"></div>
+
+  <div class="panel" id="resultPanel">
+    <h2>
+      <span>نتائج</span>
+      <span class="counter" id="counter"></span>
+    </h2>
+    <div class="bulk-actions">
+      <button id="downloadMerged">تمام فائلیں ورڈ فائل(وں) میں ڈاؤن لوڈ کریں</button>
+      <button class="secondary" id="downloadMergedTxt">تمام فائلیں ٹیکسٹ فائل(وں) میں ڈاؤن لوڈ کریں</button>
+      <button class="secondary" id="downloadReport">خرابی رپورٹ ڈاؤن لوڈ کریں</button>
+      <button class="secondary" id="clearAll">فہرست صاف کریں</button>
+    </div>
+    <div class="filelist" id="fileList"></div>
+  </div>
+
+  <div class="note">
+    یہ ٹول تمام اضافی فارمیٹنگ اور لائنوں کو ختم کر دیتا ہے تاکہ NotebookLM کے لیے فائل سائز کم سے کم رہے اور کریکٹر لمٹ پوری استعمال ہو۔
+  </div>
+</div>
+
+<script>
+/* ================= inPage2Unicode conversion engine ================= */
+var globalOptions = {
+    rbtnUrdu: true, chkHehHamza: true, chkRKashida: false, chkQuotMarks: false,
+    chkRDigits: true, chkReverseSSign: true, chkThousSeparator: true,
+    chkBariYee: true, chkRDoubleSpace: true, chkRErabs: false, chkYearSign: true
+};
+
+function findStartPosition(bData) {
+    for (var i = 0; i <= bData.length - 1; i++) {
+        if (bData[i] === String.fromCharCode(1) && bData[i + 4] === String.fromCharCode(13)) {
+            var tempTest = "";
+            for (var t = 0; t <= 9; t++) tempTest += bData[i + t].charCodeAt(0).toString();
+            if (tempTest === "10001300000") return i + 14;
+        }
+    }
+    return -1;
+}
+function findEndPosition(bData, startP) {
+    for (var i = startP; i <= bData.length - 1; i++) {
+        if (bData[i + 6] === String.fromCharCode(255)) {
+            var tempTest = "";
+            for (var t = 0; t <= 9; t++) tempTest += bData[i + t].charCodeAt(0).toString();
+            if (tempTest === "1300000255255255255") return i;
+        }
+    }
+    return bData.length;
+}
+function convert2BitString(bData, start, length) {
+    var hexChar = ["0","1","2","3","4","5","6","7","8","9","A","B","C","D","E","F"];
+    var res = "";
+    for (var i = start; i < start + length; i++) {
+        var b = bData[i].charCodeAt(0);
+        res += "-" + hexChar[(b >> 4) & 0x0f] + hexChar[b & 0x0f];
+    }
+    return res;
+}
+function processInput(my_binaryData, options) {
+    var o = Object.assign({}, globalOptions, options);
+    var rbtnUrdu = o.rbtnUrdu, chkHehHamza = o.chkHehHamza, chkRKashida = o.chkRKashida,
+        chkQuotMarks = o.chkQuotMarks, chkRDigits = o.chkRDigits, chkReverseSSign = o.chkReverseSSign,
+        chkThousSeparator = o.chkThousSeparator, chkBariYee = o.chkBariYee,
+        chkRDoubleSpace = o.chkRDoubleSpace, chkRErabs = o.chkRErabs, chkYearSign = o.chkYearSign;
+
+    var myEnter = " ";
+    var myTab = " ";
+    var regEnter = "-0D-[^-]+-[^-]+-[^-]+-[^-]+[^-]";
+    var regRemoveAhrab = "[ ًٌٍَُِّٰٖٗ]";
+    var regUDigits = "[۰۱۲۳۴۵۶۷۸۹][۰۱۲۳۴۵۶۷۸۹/+×÷%,]+";
+    var regADigits = "[٠١٢٣٤٥٦٧٨٩][٠١٢٣٤٥٦٧٨٩/+×÷%,]+";
+    var regOnlyUDigits = "[۰۱۲۳۴۵۶۷۸۹][۰۱۲۳۴۵۶۷۸۹]+";
+    var regOnlyADigits = "[٠١٢٣٤٥٦٧٨٩][٠١٢٣٤٥٦٧٨٩]+";
+    var regUrduAlfabat = "([ابپتٹثجچحخدڈذرڑزژسشصضطظعغفقکكگلمنوئیےؤهۀةأـآيھإہۃں])";
+    var regAhrab = "([ًٌٍَُِّٰٖٗ])";
+    var regNoonGuna = "(ں)" + regUrduAlfabat;
+    var regHamza = "(ء)" + regUrduAlfabat;
+    var regHamzaWAhrab = "(ء)" + regAhrab + regUrduAlfabat;
+
+    var startP = findStartPosition(my_binaryData);
+    if (startP < 0) throw new Error("NOTINP");
+    var endP = findEndPosition(my_binaryData, startP);
+    var slength = endP - startP;
+    var newOutput = convert2BitString(my_binaryData, startP, slength);
+
+    var re = new RegExp(regEnter, 'g');
+    newOutput = newOutput.replace(re, myEnter);
+    newOutput = newOutput.replace(/-09/g, myTab);
+    newOutput = newOutput.replace(/-04-AA/g, "ِ");
+    newOutput = newOutput.replace(/-04-20/g, " ");
+    newOutput = newOutput.replace(/-04-81-04-B3/g, "آ");
+    newOutput = newOutput.replace(/-04-81-04-BF/g, "أ");
+    newOutput = newOutput.replace(/-04-81/g, "ا");
+    newOutput = newOutput.replace(/-04-82/g, "ب");
+    newOutput = newOutput.replace(/-04-83/g, "پ");
+    newOutput = newOutput.replace(/-04-84/g, "ت");
+    newOutput = newOutput.replace(/-04-85/g, "ٹ");
+    newOutput = newOutput.replace(/-04-86/g, "ث");
+    newOutput = newOutput.replace(/-04-87/g, "ج");
+    newOutput = newOutput.replace(/-04-88/g, "چ");
+    newOutput = newOutput.replace(/-04-89/g, "ح");
+    newOutput = newOutput.replace(/-04-8A/g, "خ");
+    newOutput = newOutput.replace(/-04-8B/g, "د");
+    newOutput = newOutput.replace(/-04-8C/g, "ڈ");
+    newOutput = newOutput.replace(/-04-8D/g, "ذ");
+    newOutput = newOutput.replace(/-04-8E/g, "ر");
+    newOutput = newOutput.replace(/-04-8F/g, "ڑ");
+    newOutput = newOutput.replace(/-04-90/g, "ز");
+    newOutput = newOutput.replace(/-04-91/g, "ژ");
+    newOutput = newOutput.replace(/-04-92/g, "س");
+    newOutput = newOutput.replace(/-04-93/g, "ش");
+    newOutput = newOutput.replace(/-04-94/g, "ص");
+    newOutput = newOutput.replace(/-04-95/g, "ض");
+    newOutput = newOutput.replace(/-04-96/g, "ط");
+    newOutput = newOutput.replace(/-04-97/g, "ظ");
+    newOutput = newOutput.replace(/-04-98/g, "ع");
+    newOutput = newOutput.replace(/-04-99/g, "غ");
+    newOutput = newOutput.replace(/-04-9A/g, "ف");
+    newOutput = newOutput.replace(/-04-9B/g, "ق");
+    if (rbtnUrdu) newOutput = newOutput.replace(/-04-9C/g, "ک");
+    else newOutput = newOutput.replace(/-04-9C/g, "ك");
+    newOutput = newOutput.replace(/-04-9D/g, "گ");
+    newOutput = newOutput.replace(/-04-9E/g, "ل");
+    newOutput = newOutput.replace(/-04-9F/g, "م");
+    newOutput = newOutput.replace(/-04-A0/g, "ن");
+    newOutput = newOutput.replace(/-04-A1/g, "ں");
+    if (chkHehHamza) {
+        newOutput = newOutput.replace(/-04-A3-04-A2/g, "ؤ");
+        newOutput = newOutput.replace(/-04-BF-04-A2/g, "ؤ");
+    } else {
+        newOutput = newOutput.replace(/-04-A3-04-A2/g, "ئو");
+    }
+    newOutput = newOutput.replace(/-04-A2-04-BF/g, "ؤ");
+    if (rbtnUrdu) {
+        if (chkHehHamza) {
+            newOutput = newOutput.replace(/-04-BF-04-A6/g, "ۂ");
+            newOutput = newOutput.replace(/-04-A3-04-A6/g, "ۂ");
+        }
+        newOutput = newOutput.replace(/-04-A6-04-BF/g, "ۂ");
+    } else {
+        newOutput = newOutput.replace(/-04-A6-04-BF/g, "ۀ");
+    }
+    newOutput = newOutput.replace(/-04-A3-04-A6/g, "ئہ");
+    newOutput = newOutput.replace(/-04-A2/g, "و");
+    newOutput = newOutput.replace(/-04-A3/g, "ء");
+    newOutput = newOutput.replace(/-04-A4-04-BF/g, "ئ");
+    if (rbtnUrdu) newOutput = newOutput.replace(/-04-A4/g, "ی");
+    else newOutput = newOutput.replace(/-04-A4/g, "ي");
+    newOutput = newOutput.replace(/-04-A5/g, "ے");
+    if (rbtnUrdu) {
+        newOutput = newOutput.replace(/-04-A6/g, "ہ");
+        newOutput = newOutput.replace(/-04-A7/g, "ھ");
+    } else {
+        newOutput = newOutput.replace(/-04-A6/g, "ه");
+        newOutput = newOutput.replace(/-04-A7/g, "ه");
+    }
+    newOutput = newOutput.replace(/-04-A8/g, "ٍ");
+    if (chkRKashida) newOutput = newOutput.replace(/-04-A9/g, "");
+    else newOutput = newOutput.replace(/-04-A9/g, "ـ");
+    newOutput = newOutput.replace(/-04-AA/g, "ِ");
+    newOutput = newOutput.replace(/-04-AB/g, "َ");
+    newOutput = newOutput.replace(/-04-AC/g, "ُ");
+    newOutput = newOutput.replace(/-04-AD/g, "ّ");
+    newOutput = newOutput.replace(/-04-AE/g, "ؑ");
+    newOutput = newOutput.replace(/-04-B0/g, "ٖ");
+    newOutput = newOutput.replace(/-04-B1-04-B1/g, "ْ");
+    newOutput = newOutput.replace(/-04-B1/g, "ْ");
+    newOutput = newOutput.replace(/-04-B3/g, "ٓ");
+    newOutput = newOutput.replace(/-04-B4/g, "ْ");
+    newOutput = newOutput.replace(/-04-B5/g, "ٌ");
+    newOutput = newOutput.replace(/-04-B6/g, "ؤ");
+    newOutput = newOutput.replace(/-04-B7/g, "ئ");
+    newOutput = newOutput.replace(/-04-B8/g, "ي");
+    if (rbtnUrdu) newOutput = newOutput.replace(/-04-B9/g, "ۃ");
+    else newOutput = newOutput.replace(/-04-B9/g, "ة");
+    newOutput = newOutput.replace(/-04-BD/g, "ٰ");
+    newOutput = newOutput.replace(/-04-BE/g, "ٗ");
+    newOutput = newOutput.replace(/-04-BF/g, "ٔ");
+    newOutput = newOutput.replace(/-04-C7/g, "ً");
+    newOutput = newOutput.replace(/-04-C8/g, "آ");
+    newOutput = newOutput.replace(/-04-C9/g, "أ");
+    newOutput = newOutput.replace(/-04-CA/g, "إ");
+    newOutput = newOutput.replace(/-04-CB/g, "ﷲ");
+    newOutput = newOutput.replace(/-04-CF/g, "ؔ");
+    if (rbtnUrdu) {
+        newOutput = newOutput.replace(/-04-D0/g, "۰");
+        newOutput = newOutput.replace(/-04-D1/g, "۱");
+        newOutput = newOutput.replace(/-04-D2/g, "۲");
+        newOutput = newOutput.replace(/-04-D3/g, "۳");
+        newOutput = newOutput.replace(/-04-D4/g, "۴");
+        newOutput = newOutput.replace(/-04-D5/g, "۵");
+        newOutput = newOutput.replace(/-04-D6/g, "۶");
+        newOutput = newOutput.replace(/-04-D7/g, "۷");
+        newOutput = newOutput.replace(/-04-D8/g, "۸");
+        newOutput = newOutput.replace(/-04-D9/g, "۹");
+    } else {
+        newOutput = newOutput.replace(/-04-D0/g, "٠");
+        newOutput = newOutput.replace(/-04-D1/g, "١");
+        newOutput = newOutput.replace(/-04-D2/g, "٢");
+        newOutput = newOutput.replace(/-04-D3/g, "٣");
+        newOutput = newOutput.replace(/-04-D4/g, "٤");
+        newOutput = newOutput.replace(/-04-D5/g, "٥");
+        newOutput = newOutput.replace(/-04-D6/g, "٦");
+        newOutput = newOutput.replace(/-04-D7/g, "٧");
+        newOutput = newOutput.replace(/-04-D8/g, "٨");
+        newOutput = newOutput.replace(/-04-D9/g, "٩");
+    }
+    newOutput = newOutput.replace(/-04-DA/g, "!");
+    newOutput = newOutput.replace(/-04-DB/g, "﴾");
+    newOutput = newOutput.replace(/-04-DC/g, "﴿");
+    newOutput = newOutput.replace(/-04-DE/g, "%");
+    newOutput = newOutput.replace(/-04-DF/g, "/");
+    newOutput = newOutput.replace(/-04-E0/g, " ");
+    newOutput = newOutput.replace(/-04-E1/g, ")");
+    newOutput = newOutput.replace(/-04-E2/g, "(");
+    newOutput = newOutput.replace(/-04-E4/g, "+");
+    newOutput = newOutput.replace(/-04-E6/g, "ؓ");
+    newOutput = newOutput.replace(/-04-E7/g, "ؒ");
+    newOutput = newOutput.replace(/-04-E8/g, "٭");
+    newOutput = newOutput.replace(/-04-E9/g, ":");
+    newOutput = newOutput.replace(/-04-EA/g, "؛");
+    newOutput = newOutput.replace(/-04-EB/g, "×");
+    newOutput = newOutput.replace(/-04-EC/g, "=");
+    newOutput = newOutput.replace(/-04-ED/g, "،");
+    newOutput = newOutput.replace(/-04-EE/g, "؟");
+    newOutput = newOutput.replace(/-04-EF/g, "÷");
+    newOutput = newOutput.replace(/-04-F1/g, "؍");
+    newOutput = newOutput.replace(/-04-F2/g, "؂");
+    if (rbtnUrdu) newOutput = newOutput.replace(/-04-F3/g, "۔");
+    else newOutput = newOutput.replace(/-04-F3/g, ".");
+    newOutput = newOutput.replace(/-04-F5/g, "-");
+    newOutput = newOutput.replace(/-04-F6/g, "ﷺ");
+    newOutput = newOutput.replace(/-04-F7/g, "؁");
+    newOutput = newOutput.replace(/-04-F8/g, "ؐ");
+    newOutput = newOutput.replace(/-04-F9/g, ",");
+    newOutput = newOutput.replace(/-04-FA/g, "]");
+    newOutput = newOutput.replace(/-04-FB/g, "[");
+    newOutput = newOutput.replace(/-04-FC/g, ".");
+    if (chkQuotMarks) {
+        newOutput = newOutput.replace(/-04-FE/g, "’");
+        newOutput = newOutput.replace(/-04-FD/g, "‘");
+    } else {
+        newOutput = newOutput.replace(/-04-FD/g, "’");
+        newOutput = newOutput.replace(/-04-FE/g, "‘");
+    }
+    newOutput = newOutput.replace(/-04-3A/g, "");
+    newOutput = newOutput.replace(/-04-3B/g, "");
+    newOutput = newOutput.replace(/-09/g, myTab);
+    newOutput = newOutput.replace(/-20/g, " ");
+    newOutput = newOutput.replace(/-21/g, "!");
+    newOutput = newOutput.replace(/-22/g, String.fromCharCode(34));
+    newOutput = newOutput.replace(/-23/g, "#");
+    newOutput = newOutput.replace(/-24/g, "$");
+    newOutput = newOutput.replace(/-25/g, "%");
+    newOutput = newOutput.replace(/-26/g, "&");
+    newOutput = newOutput.replace(/-27/g, "'");
+    newOutput = newOutput.replace(/-28/g, "(");
+    newOutput = newOutput.replace(/-29/g, ")");
+    newOutput = newOutput.replace(/-2A/g, "*");
+    newOutput = newOutput.replace(/-2B/g, "+");
+    newOutput = newOutput.replace(/-2C/g, ",");
+    newOutput = newOutput.replace(/-2D/g, "-");
+    newOutput = newOutput.replace(/-2E/g, ".");
+    newOutput = newOutput.replace(/-2F/g, "/");
+    newOutput = newOutput.replace(/-3A/g, ":");
+    newOutput = newOutput.replace(/-3B/g, ";");
+    newOutput = newOutput.replace(/-3C/g, "<");
+    newOutput = newOutput.replace(/-3D/g, "=");
+    newOutput = newOutput.replace(/-3E/g, ">");
+    newOutput = newOutput.replace(/-3F/g, "?");
+    newOutput = newOutput.replace(/-40/g, "@");
+    newOutput = newOutput.replace(/-41/g, "A");
+    newOutput = newOutput.replace(/-42/g, "B");
+    newOutput = newOutput.replace(/-43/g, "C");
+    newOutput = newOutput.replace(/-44/g, "D");
+    newOutput = newOutput.replace(/-45/g, "E");
+    newOutput = newOutput.replace(/-46/g, "F");
+    newOutput = newOutput.replace(/-47/g, "G");
+    newOutput = newOutput.replace(/-48/g, "H");
+    newOutput = newOutput.replace(/-49/g, "I");
+    newOutput = newOutput.replace(/-4A/g, "J");
+    newOutput = newOutput.replace(/-4B/g, "K");
+    newOutput = newOutput.replace(/-4C/g, "L");
+    newOutput = newOutput.replace(/-4D/g, "M");
+    newOutput = newOutput.replace(/-4E/g, "N");
+    newOutput = newOutput.replace(/-4F/g, "O");
+    newOutput = newOutput.replace(/-50/g, "P");
+    newOutput = newOutput.replace(/-51/g, "Q");
+    newOutput = newOutput.replace(/-52/g, "R");
+    newOutput = newOutput.replace(/-53/g, "S");
+    newOutput = newOutput.replace(/-54/g, "T");
+    newOutput = newOutput.replace(/-55/g, "U");
+    newOutput = newOutput.replace(/-56/g, "V");
+    newOutput = newOutput.replace(/-57/g, "W");
+    newOutput = newOutput.replace(/-58/g, "X");
+    newOutput = newOutput.replace(/-59/g, "Y");
+    newOutput = newOutput.replace(/-5A/g, "Z");
+    newOutput = newOutput.replace(/-5B/g, "[");
+    newOutput = newOutput.replace(/-5C/g, "\\");
+    newOutput = newOutput.replace(/-5D/g, "]");
+    newOutput = newOutput.replace(/-5E/g, "^");
+    newOutput = newOutput.replace(/-5F/g, "_");
+    newOutput = newOutput.replace(/-60/g, "`");
+    newOutput = newOutput.replace(/-61/g, "a");
+    newOutput = newOutput.replace(/-62/g, "b");
+    newOutput = newOutput.replace(/-63/g, "c");
+    newOutput = newOutput.replace(/-64/g, "d");
+    newOutput = newOutput.replace(/-65/g, "e");
+    newOutput = newOutput.replace(/-66/g, "f");
+    newOutput = newOutput.replace(/-67/g, "g");
+    newOutput = newOutput.replace(/-68/g, "h");
+    newOutput = newOutput.replace(/-69/g, "i");
+    newOutput = newOutput.replace(/-6A/g, "j");
+    newOutput = newOutput.replace(/-6B/g, "k");
+    newOutput = newOutput.replace(/-6C/g, "l");
+    newOutput = newOutput.replace(/-6D/g, "m");
+    newOutput = newOutput.replace(/-6E/g, "n");
+    newOutput = newOutput.replace(/-6F/g, "o");
+    newOutput = newOutput.replace(/-70/g, "p");
+    newOutput = newOutput.replace(/-71/g, "q");
+    newOutput = newOutput.replace(/-72/g, "r");
+    newOutput = newOutput.replace(/-73/g, "s");
+    newOutput = newOutput.replace(/-74/g, "t");
+    newOutput = newOutput.replace(/-75/g, "u");
+    newOutput = newOutput.replace(/-76/g, "v");
+    newOutput = newOutput.replace(/-77/g, "w");
+    newOutput = newOutput.replace(/-78/g, "x");
+    newOutput = newOutput.replace(/-79/g, "y");
+    newOutput = newOutput.replace(/-7A/g, "z");
+    newOutput = newOutput.replace(/-7B/g, "{");
+    newOutput = newOutput.replace(/-7C/g, "|");
+    newOutput = newOutput.replace(/-7D/g, "}");
+    newOutput = newOutput.replace(/-7E/g, "~");
+    newOutput = newOutput.replace(/-7F/g, "");
+    newOutput = newOutput.replace(/-30/g, "0");
+    newOutput = newOutput.replace(/-31/g, "1");
+    newOutput = newOutput.replace(/-32/g, "2");
+    newOutput = newOutput.replace(/-34/g, "4");
+    newOutput = newOutput.replace(/-35/g, "5");
+    newOutput = newOutput.replace(/-36/g, "6");
+    newOutput = newOutput.replace(/-37/g, "7");
+    newOutput = newOutput.replace(/-38/g, "8");
+    newOutput = newOutput.replace(/-39/g, "9");
+    newOutput = newOutput.replace(/-33/g, "3");
+
+    if (chkRDigits && chkReverseSSign && chkThousSeparator) {
+        var re2 = rbtnUrdu ? new RegExp(regUDigits, 'g') : new RegExp(regADigits, 'g');
+        var match;
+        while ((match = re2.exec(newOutput)) != null) {
+            var matchValue = match[0];
+            var matchLength = matchValue.length;
+            if (matchValue.charAt(matchLength - 1) === '/') {
+                matchValue = matchValue.substring(0, matchLength - 1).split("").reverse().join("") + "/";
+            } else {
+                matchValue = matchValue.split("").reverse().join("");
+            }
+            newOutput = newOutput.substring(0, match.index) + matchValue + newOutput.substring(match.index + matchLength);
+        }
+    } else if (chkRDigits && !chkThousSeparator) {
+        var re3 = rbtnUrdu ? new RegExp(regOnlyUDigits, 'g') : new RegExp(regOnlyADigits, 'g');
+        var match2;
+        while ((match2 = re3.exec(newOutput)) != null) {
+            var mv = match2[0].split("").reverse().join("");
+            newOutput = newOutput.substring(0, match2.index) + mv + newOutput.substring(match2.index + match2[0].length);
+        }
+    }
+    newOutput = newOutput.replace(/(\/)(=)/g, "$2$1");
+    newOutput = newOutput.replace(new RegExp(regNoonGuna, 'g'), "$1 $2");
+    newOutput = newOutput.replace(/(ﺀ)(ﺀ)/g, "ئ$2");
+    newOutput = newOutput.replace(new RegExp(regHamza, 'g'), "ئ$2");
+    newOutput = newOutput.replace(new RegExp(regHamzaWAhrab, 'g'), "ئ$2$3");
+    if (chkBariYee) newOutput = newOutput.replace(new RegExp("(ے)" + regUrduAlfabat, 'g'), "ی$2");
+    if (rbtnUrdu) newOutput = newOutput.replace(new RegExp("(ي)" + regUrduAlfabat, 'g'), "$1 $2");
+    if (chkYearSign) {
+        newOutput = newOutput.replace(new RegExp("(ھ)(؁)", 'g'), "$2$1");
+        newOutput = newOutput.replace(new RegExp("(ء)(؁)", 'g'), "$2$1");
+    }
+
+    // Strip all line breaks, tabs, and double spaces into a clean stream
+    newOutput = cleanTextForNotebookLM(newOutput);
+    return newOutput;
+}
+
+// Utility function to remove all newlines and collapse spaces
+function cleanTextForNotebookLM(text) {
+    if (!text) return '';
+    return text.replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+/* ================= UI wiring ================= */
+var MAX_FILES = 500; 
+var results = []; 
+
+var dropzone = document.getElementById('dropzone');
+var fileInput = document.getElementById('fileInput');
+var statusEl = document.getElementById('status');
+var resultPanel = document.getElementById('resultPanel');
+var fileListEl = document.getElementById('fileList');
+var counterEl = document.getElementById('counter');
+
+dropzone.addEventListener('click', function(){ fileInput.click(); });
+dropzone.addEventListener('dragover', function(e){ e.preventDefault(); dropzone.classList.add('drag'); });
+dropzone.addEventListener('dragleave', function(){ dropzone.classList.remove('drag'); });
+dropzone.addEventListener('drop', function(e){
+    e.preventDefault();
+    dropzone.classList.remove('drag');
+    if (e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener('change', function(e){
+    if (e.target.files.length) handleFiles(e.target.files);
+});
+document.getElementById('folderBtn').addEventListener('click', function(){
+    document.getElementById('folderInput').value = ''; 
+    document.getElementById('folderInput').click();
+});
+document.getElementById('folderInput').addEventListener('change', function(e){
+    var all = Array.prototype.slice.call(e.target.files);
+    var inpOnly = all.filter(function(f){ return /\.inp$/i.test(f.name); });
+    if (!inpOnly.length) {
+        statusEl.className = 'status err';
+        statusEl.textContent = 'منتخب فولڈر میں کوئی .inp فائل نہیں ملی۔';
+        return;
+    }
+    statusEl.className = 'status';
+    statusEl.textContent = 'فولڈر میں ' + inpOnly.length + ' .inp فائلیں ملیں۔ پروسیس ہو رہی ہیں...';
+    handleFiles(inpOnly, true);
+});
+
+function escapeHtml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function checkQuality(text){
+    var matches = text.match(/(?:-[0-9A-Fa-f]{2}){2,}/g);
+    if (!matches) return 0;
+    var count = 0;
+    matches.forEach(function(m){ count += m.length / 3; });
+    return count;
+}
+
+function handleFiles(fileArray, bypassLimit){
+    var files = Array.prototype.slice.call(fileArray);
+    if (!bypassLimit && files.length > MAX_FILES) {
+        statusEl.className = 'status err';
+        statusEl.textContent = 'ایک بار میں زیادہ سے زیادہ ' + MAX_FILES + ' فائلیں پروسیس ہوں گی۔';
+        files = files.slice(0, MAX_FILES);
+    } else {
+        statusEl.className = 'status';
+        statusEl.textContent = files.length + ' فائل(یں) پڑھی جا رہی ہیں...';
+    }
+    resultPanel.classList.add('show');
+
+    var startIdx = results.length;
+    var done = 0;
+    files.forEach(function(file, i){
+        var idx = startIdx + i;
+        var displayName = file.webkitRelativePath ? file.webkitRelativePath : file.name;
+        results.push({name: displayName, text: '', error: null, issueCount: 0});
+        renderRow(idx, 'pending');
+        var reader = new FileReader();
+        reader.onload = function(e){
+            ingestOne(idx, e.target.result);
+            done++;
+            updateCounter(done, files.length);
+        };
+        reader.onerror = function(){
+            results[idx].error = 'فائل پڑھی نہیں جا سکی';
+            done++;
+            renderRow(idx, 'bad');
+            updateCounter(done, files.length);
+        };
+        reader.readAsBinaryString(file);
+    });
+}
+
+function ingestOne(idx, binaryString){
+    var options = {
+        rbtnUrdu: document.getElementById('optUrdu').checked,
+        chkBariYee: document.getElementById('optBari').checked,
+        chkRDigits: document.getElementById('optDigits').checked
+    };
+    try {
+        var text = processInput(binaryString, options);
+        results[idx].text = text;
+        results[idx].issueCount = checkQuality(text);
+    } catch(err) {
+        results[idx].error = (err && err.message === 'NOTINP') ? 'InPage فارمیٹ نہیں' : 'خرابی';
+    }
+    renderRow(idx, results[idx].error ? 'bad' : (results[idx].issueCount > 0 ? 'warn' : 'ok'));
+}
+
+function receiveFilesFromPython(entries){
+    resultPanel.classList.add('show');
+    statusEl.className = 'status';
+    statusEl.textContent = entries.length + ' فائلیں موصول ہوئیں، پروسیس ہو رہی ہیں...';
+    var startIdx = results.length;
+    var done = 0;
+    entries.forEach(function(entry, i){
+        var idx = startIdx + i;
+        results.push({name: entry.name, text: '', error: null, issueCount: 0});
+        renderRow(idx, 'pending');
+        try {
+            var binaryString = atob(entry.dataBase64);
+            ingestOne(idx, binaryString);
+        } catch(err) {
+            results[idx].error = 'فائل ڈی کوڈ نہیں ہو سکی';
+            renderRow(idx, 'bad');
+        }
+        done++;
+        updateCounter(done, entries.length);
+    });
+}
+window.receiveFilesFromPython = receiveFilesFromPython;
+
+window.addEventListener('DOMContentLoaded', function(){
+    if (window.pywebview) {
+        document.getElementById('desktopFolderBtn').style.display = 'inline-block';
+    }
+});
+document.getElementById('desktopFolderBtn').addEventListener('click', function(){
+    window.pywebview.api.pick_folder_and_convert();
+});
+
+function updateCounter(done, total){
+    counterEl.textContent = results.length + ' فائلیں فہرست میں (' + done + ' / ' + total + ' اس بیچ میں مکمل)';
+    if (done === total) {
+        var okCount = results.filter(function(r){return !r.error && r.issueCount === 0;}).length;
+        var warnCount = results.filter(function(r){return !r.error && r.issueCount > 0;}).length;
+        var badCount = results.filter(function(r){return r.error;}).length;
+        statusEl.className = 'status';
+        statusEl.textContent = okCount + ' مکمل درست، ' + warnCount + ' جزوی مسئلہ، ' + badCount + ' ناکام — کل ' + results.length + ' فائلیں فہرست میں۔';
+    }
+}
+
+function renderRow(idx, state){
+    var existing = document.getElementById('row-' + idx);
+    var r = results[idx];
+    var statusLabel = state === 'pending' ? 'پروسیس ہو رہی ہے...'
+        : state === 'ok' ? 'مکمل'
+        : state === 'warn' ? ('جزوی مسئلہ (' + r.issueCount + ')')
+        : (r.error || 'خرابی');
+    var statusClass = state;
+    var canDownload = (state === 'ok' || state === 'warn');
+    var rowHtml =
+      '<div class="file-row">' +
+        '<span class="fname" title="' + escapeHtml(r.name) + '">' + escapeHtml(r.name) + '</span>' +
+        '<span class="fstatus ' + statusClass + '">' + escapeHtml(statusLabel) + '</span>' +
+        (canDownload ?
+          '<button class="preview-toggle" data-idx="' + idx + '" data-action="preview">دیکھیں</button>' +
+          '<button data-idx="' + idx + '" data-action="doc">.docx</button>' +
+          '<button class="secondary" data-idx="' + idx + '" data-action="txt">.txt</button>' +
+          '<button class="secondary" data-idx="' + idx + '" data-action="remove">ہٹائیں</button>'
+          : '<button class="secondary" data-idx="' + idx + '" data-action="remove">ہٹائیں</button>') +
+      '</div>' +
+      '<div class="preview-box" id="preview-' + idx + '"><textarea readonly>' + (r.text ? escapeHtml(r.text) : '') + '</textarea></div>';
+
+    if (existing) {
+        var wrapper = document.createElement('div');
+        wrapper.innerHTML = rowHtml;
+        existing.replaceWith(wrapper.firstElementChild, wrapper.lastElementChild);
+    } else {
+        var wrapper2 = document.createElement('div');
+        wrapper2.id = 'row-' + idx;
+        wrapper2.innerHTML = rowHtml;
+        while (wrapper2.firstChild) fileListEl.appendChild(wrapper2.firstChild);
+    }
+}
+
+fileListEl.addEventListener('click', function(e){
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var idx = parseInt(btn.getAttribute('data-idx'), 10);
+    var action = btn.getAttribute('data-action');
+    var r = results[idx];
+    if (action === 'preview') {
+        var box = document.getElementById('preview-' + idx);
+        box.classList.toggle('show');
+    } else if (action === 'doc') {
+        var blob = buildDocxBlob('<w:p><w:r><w:t xml:space="preserve">' + escapeXml(r.text) + '</w:t></w:r></w:p>');
+        downloadBlob(blob, baseName(r.name) + '.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+    } else if (action === 'txt') {
+        downloadBlob(r.text, baseName(r.name) + '.txt', 'text/plain;charset=utf-8');
+    } else if (action === 'remove') {
+        results[idx] = null;
+        var row = document.getElementById('row-' + idx);
+        if (row) row.remove();
+        var prev = document.getElementById('preview-' + idx);
+        if (prev) prev.remove();
+    }
+});
+
+function baseName(name){
+    return name.replace(/\.[^/.]+$/, '');
+}
+
+/* ================= Ultra-Minimal DOCX Builder (No styling, no fonts) ================= */
+
+function escapeXml(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+             .replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+}
+
+function documentXml(bodyXml){
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        + '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        + '<w:body>' + bodyXml + '</w:body></w:document>';
+}
+
+var CONTENT_TYPES_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+    + '</Types>';
+
+var RELS_XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+    + '</Relationships>';
+
+var CRC_TABLE = (function(){
+    var table = [];
+    for (var n = 0; n < 256; n++){
+        var c = n;
+        for (var k = 0; k < 8; k++){ c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+function crc32(bytes){
+    var crc = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++){
+        crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+function u16(v){ return [v & 0xFF, (v >>> 8) & 0xFF]; }
+function u32(v){ return [v & 0xFF, (v >>> 8) & 0xFF, (v >>> 16) & 0xFF, (v >>> 24) & 0xFF]; }
+function strBytes(s){ var a = []; for (var i=0;i<s.length;i++) a.push(s.charCodeAt(i) & 0xFF); return a; }
+
+function buildZip(files){
+    var localParts = [];
+    var centralParts = [];
+    var offset = 0;
+    files.forEach(function(file){
+        var nameBytes = strBytes(file.name);
+        var data = file.data;
+        var crc = crc32(data);
+        var localHeader = [].concat(
+            u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0),
+            u32(crc), u32(data.length), u32(data.length),
+            u16(nameBytes.length), u16(0), nameBytes
+        );
+        var localHeaderBytes = new Uint8Array(localHeader);
+        localParts.push(localHeaderBytes, data);
+
+        var centralHeader = [].concat(
+            u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0),
+            u32(crc), u32(data.length), u32(data.length),
+            u16(nameBytes.length), u16(0), u16(0), u16(0), u16(0), u32(0),
+            u32(offset), nameBytes
+        );
+        centralParts.push(new Uint8Array(centralHeader));
+
+        offset += localHeaderBytes.length + data.length;
+    });
+    var centralStart = offset;
+    var centralSize = centralParts.reduce(function(s,p){return s+p.length;}, 0);
+    var eocd = new Uint8Array([].concat(
+        u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length),
+        u32(centralSize), u32(centralStart), u16(0)
+    ));
+    return new Blob(localParts.concat(centralParts, [eocd]),
+        { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+}
+
+function textToBytes(str){ return new TextEncoder().encode(str); }
+
+function buildDocxBlob(bodyXml){
+    var files = [
+        { name: '[Content_Types].xml', data: textToBytes(CONTENT_TYPES_XML) },
+        { name: '_rels/.rels', data: textToBytes(RELS_XML) },
+        { name: 'word/document.xml', data: textToBytes(documentXml(bodyXml)) }
+    ];
+    return buildZip(files);
+}
+
+function getCharLimit(){
+    var v = parseInt(document.getElementById('charLimit').value, 10);
+    return (v && v > 0) ? v : 490000;
+}
+
+// Groups files tightly up to the limit so minimum possible files are created
+function chunkByCharLimit(items, limit){
+    var parts = [];
+    var current = [];
+    var currentLen = 0;
+    items.forEach(function(r){
+        var blockText = " === " + r.name + " === " + r.text + " ";
+        var len = blockText.length;
+        if (currentLen > 0 && currentLen + len > limit) {
+            parts.push(current);
+            current = [];
+            currentLen = 0;
+        }
+        current.push(r);
+        currentLen += len;
+    });
+    if (current.length) parts.push(current);
+    return parts;
+}
+
+function yieldToUI(){ return new Promise(function(r){ setTimeout(r, 0); }); }
+
+function blobToBase64(blob){
+    return new Promise(function(resolve, reject){
+        var reader = new FileReader();
+        reader.onload = function(){ resolve(String(reader.result).split(',')[1] || ''); };
+        reader.onerror = reject;
+        reader.readAsDataURL(blob);
+    });
+}
+
+var isDesktopBulk = function(){
+    return !!(window.pywebview && window.pywebview.api && window.pywebview.api.save_files_bulk);
+};
+
+document.getElementById('downloadMerged').addEventListener('click', async function(){
+    var ok = results.filter(function(r){ return r && !r.error; });
+    if (!ok.length) { statusEl.className='status err'; statusEl.textContent='کوئی کامیاب فائل موجود نہیں۔'; return; }
+    var limit = getCharLimit();
+    var parts = chunkByCharLimit(ok, limit);
+    var built = [];
+    for (var pi = 0; pi < parts.length; pi++){
+        await yieldToUI();
+        var part = parts[pi];
+        // Plain text wrapped in a single ultra-light paragraph tag
+        var combinedText = part.map(function(r){
+            return "=== " + r.name + " === " + r.text;
+        }).join(" ");
+        var bodyXml = '<w:p><w:r><w:t xml:space="preserve">' + escapeXml(combinedText) + '</w:t></w:r></w:p>';
+        var blob = buildDocxBlob(bodyXml);
+        var fname = parts.length > 1 ? ('merged_part' + (pi + 1) + 'of' + parts.length + '.docx') : 'merged.docx';
+        built.push({ name: fname, blob: blob });
+        statusEl.className = 'status';
+        statusEl.textContent = 'حصہ ' + (pi + 1) + ' / ' + parts.length + ' تیار ہو گیا...';
+    }
+
+    if (parts.length > 1 && isDesktopBulk()){
+        statusEl.textContent = 'اب فولڈر منتخب کریں جہاں تمام ' + built.length + ' فائلیں محفوظ ہوں گی...';
+        var entries = [];
+        for (var i = 0; i < built.length; i++){
+            await yieldToUI();
+            var b64 = await blobToBase64(built[i].blob);
+            entries.push({ name: built[i].name, dataBase64: b64 });
+        }
+        window.pywebview.api.save_files_bulk(entries);
+    } else {
+        for (var j = 0; j < built.length; j++){
+            await downloadBlob(built[j].blob, built[j].name, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+        }
+        statusEl.className = 'status';
+        statusEl.textContent = parts.length + ' مرج شدہ فائل(یں) ڈاؤن لوڈ ہو گئیں۔';
+    }
+});
+
+document.getElementById('downloadMergedTxt').addEventListener('click', async function(){
+    var ok = results.filter(function(r){ return r && !r.error; });
+    if (!ok.length) { statusEl.className='status err'; statusEl.textContent='کوئی کامیاب فائل موجود نہیں۔'; return; }
+    var limit = getCharLimit();
+    var parts = chunkByCharLimit(ok, limit);
+    var built = [];
+    for (var pi = 0; pi < parts.length; pi++){
+        await yieldToUI();
+        var part = parts[pi];
+        var content = part.map(function(r){ return '=== ' + r.name + ' === ' + r.text; }).join(' ');
+        var fname = parts.length > 1 ? ('merged_part' + (pi + 1) + 'of' + parts.length + '.txt') : 'merged.txt';
+        built.push({ name: fname, blob: new Blob([content], {type: 'text/plain;charset=utf-8'}) });
+        statusEl.className = 'status';
+        statusEl.textContent = 'حصہ ' + (pi + 1) + ' / ' + parts.length + ' تیار ہو گیا...';
+    }
+
+    if (parts.length > 1 && isDesktopBulk()){
+        statusEl.textContent = 'اب فولڈر منتخب کریں جہاں تمام ' + built.length + ' فائلیں محفوظ ہوں گی...';
+        var entries = [];
+        for (var i = 0; i < built.length; i++){
+            await yieldToUI();
+            var b64 = await blobToBase64(built[i].blob);
+            entries.push({ name: built[i].name, dataBase64: b64 });
+        }
+        window.pywebview.api.save_files_bulk(entries);
+    } else {
+        for (var j = 0; j < built.length; j++){
+            await downloadBlob(built[j].blob, built[j].name, 'text/plain;charset=utf-8');
+        }
+        statusEl.className = 'status';
+        statusEl.textContent = parts.length + ' مرج شدہ ٹیکسٹ فائل(یں) ڈاؤن لوڈ ہو گئیں۔';
+    }
+});
+
+document.getElementById('downloadReport').addEventListener('click', function(){
+    var bad = results.filter(function(r){ return r && r.error; });
+    var warn = results.filter(function(r){ return r && !r.error && r.issueCount > 0; });
+    if (!bad.length && !warn.length) { statusEl.className='status'; statusEl.textContent='کوئی خرابی یا مسئلہ نہیں ملا — سب فائلیں درست ہیں۔'; return; }
+    var lines = ['خرابی رپورٹ — کل ' + results.filter(Boolean).length + ' فائلوں میں سے ' + (bad.length + warn.length) + ' میں مسئلہ پایا گیا', ''];
+    bad.forEach(function(r){ lines.push('[ناکام] ' + r.name + ' — ' + r.error); });
+    warn.forEach(function(r){ lines.push('[جزوی مسئلہ] ' + r.name + ' — ' + r.issueCount + ' غیر تبدیل شدہ کوڈ ملے'); });
+    downloadBlob(lines.join(' '), 'error_report.txt', 'text/plain;charset=utf-8');
+});
+
+document.getElementById('clearAll').addEventListener('click', function(){
+    results = [];
+    fileListEl.innerHTML = '';
+    resultPanel.classList.remove('show');
+    statusEl.textContent = '';
+    fileInput.value = '';
+});
+
+var saveQueue = Promise.resolve();
+
+function downloadBlob(content, filename, mime){
+    var blob = (content instanceof Blob) ? content : new Blob([content], {type: mime});
+
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.save_file) {
+        saveQueue = saveQueue.then(function(){
+            return new Promise(function(resolve){
+                var reader = new FileReader();
+                reader.onload = function(){
+                    var base64 = String(reader.result).split(',')[1] || '';
+                    Promise.resolve(window.pywebview.api.save_file(filename, base64))
+                        .then(resolve).catch(function(){
+                            statusEl.className = 'status err';
+                            statusEl.textContent = filename + ' محفوظ نہیں ہو سکی۔';
+                            resolve();
+                        });
+                };
+                reader.onerror = function(){
+                    statusEl.className = 'status err';
+                    statusEl.textContent = 'فائل تیار کرنے میں خرابی ہوئی۔';
+                    resolve();
+                };
+                reader.readAsDataURL(blob);
+            });
+        });
+        return saveQueue;
+    }
+
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return Promise.resolve();
+}
+</script>
+</body>
+</html>
